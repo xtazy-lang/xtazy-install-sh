@@ -143,5 +143,5 @@ esac
 
 if [ "${XTAZY_SKIP_TOOLCHAIN_INSTALL:-0}" != "1" ]; then
 	mkdir -p "$dealer_home"
-	DEALER_HOME="$dealer_home" "$install_dir/dealer" xtazy install
+	DEALER_HOME="$dealer_home" "$install_dir/dealer" xtazy update
 fi
