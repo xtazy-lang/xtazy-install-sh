@@ -85,6 +85,53 @@ if [ -z "$version" ]; then
 	exit 1
 fi
 
+if [ -x "$install_dir/dealer" ]; then
+	installed_version="$("$install_dir/dealer" --version 2>/dev/null | awk '{print $2}' || true)"
+	if [ -n "$installed_version" ]; then
+		if [ "$installed_version" != "$version" ]; then
+			printf 'xtazy install: dealer v%s is currently installed, but v%s is available.\n' "$installed_version" "$version"
+			printf 'xtazy install: Would you like to securely update using `dealer self update`? [Y/n]: '
+			if read -r ans < /dev/tty 2>/dev/null; then
+				case "$ans" in
+					[Nn]*)
+						printf 'xtazy install: skipping update.\n'
+						exit 0
+						;;
+					*)
+						"$install_dir/dealer" self update
+						exit 0
+						;;
+				esac
+			else
+				printf '\nxtazy install: non-interactive shell detected, skipping update.\n'
+				printf 'xtazy install: to update manually, run `%s/dealer self update`\n' "$install_dir"
+				exit 0
+			fi
+		else
+			printf 'xtazy install: dealer v%s is already installed and up to date.\n' "$installed_version"
+			auto_status="$("$install_dir/dealer" self auto-update status 2>/dev/null || true)"
+			case "$auto_status" in
+				*"is off"*)
+					printf 'xtazy install: Would you like to enable automatic updates for dealer? [y/N]: '
+					if read -r ans < /dev/tty 2>/dev/null; then
+						case "$ans" in
+							[Yy]*)
+								"$install_dir/dealer" self auto-update on
+								;;
+						esac
+					fi
+					;;
+			esac
+
+			if [ "${XTAZY_SKIP_TOOLCHAIN_INSTALL:-0}" != "1" ]; then
+				mkdir -p "$dealer_home"
+				DEALER_HOME="$dealer_home" "$install_dir/dealer" xtazy update
+			fi
+			exit 0
+		fi
+	fi
+fi
+
 row="$(awk -F '	' -v family="$family" -v key="$lookup_key" '$1 == family && $2 == key { print; exit }' "$targets")"
 if [ -z "$row" ]; then
 	printf 'xtazy install: no dealer target for %s %s\n' "$os" "$arch" >&2
